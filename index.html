@@ -21,13 +21,12 @@
             font-family: 'Space Grotesk', sans-serif;
             background-color: var(--bg-dark);
             color: #e2e8f0;
-            overflow-y: auto; /* Scroll enabled */
+            overflow-y: auto;
             min-height: 100vh;
         }
 
         .mono { font-family: 'JetBrains Mono', monospace; }
 
-        /* Background Visuals */
         .watermark-bg {
             position: fixed;
             top: 50%; left: 50%;
@@ -52,7 +51,6 @@
             opacity: 0.4;
         }
 
-        /* Component Styles */
         .glass-panel {
             background: var(--panel-bg);
             backdrop-filter: blur(12px);
@@ -80,7 +78,6 @@
         .scroll-custom::-webkit-scrollbar-track { background: transparent; }
         .scroll-custom::-webkit-scrollbar-thumb { background: #1e293b; border-radius: 10px; }
         
-        /* Formatting for AI Response */
         .ai-content strong { color: #38bdf8; font-weight: 700; }
         .ai-content ul { list-style-type: none; padding-left: 0; }
         .ai-content li { margin-bottom: 0.5rem; display: flex; gap: 0.5rem; }
@@ -171,7 +168,6 @@
                     </button>
                 </div>
 
-                <!-- Credits -->
                 <div class="mt-auto text-center opacity-40 hover:opacity-100 transition-opacity">
                     <p class="text-[9px] font-bold text-gray-500 uppercase tracking-widest">Engineered By</p>
                     <p class="text-[10px] font-black text-white uppercase tracking-widest mt-1">KYY.STOCKKNOWLEDGE</p>
@@ -254,7 +250,6 @@
 
                     <!-- Deep Analysis Grid -->
                     <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
-                        <!-- Bandarmology -->
                         <div class="glass-panel rounded-2xl flex flex-col h-[350px]">
                             <div class="p-4 border-b border-white/5 bg-amber-500/5 flex items-center gap-2">
                                 <i data-lucide="users" class="w-4 h-4 text-amber-500"></i>
@@ -263,7 +258,6 @@
                             <div id="content-bandar" class="p-5 flex-1 overflow-y-auto scroll-custom text-xs leading-relaxed text-gray-400 ai-content"></div>
                         </div>
 
-                        <!-- Technical -->
                         <div class="glass-panel rounded-2xl flex flex-col h-[350px]">
                             <div class="p-4 border-b border-white/5 bg-emerald-500/5 flex items-center gap-2">
                                 <i data-lucide="activity" class="w-4 h-4 text-emerald-500"></i>
@@ -272,7 +266,6 @@
                             <div id="content-tech" class="p-5 flex-1 overflow-y-auto scroll-custom text-xs leading-relaxed text-gray-400 ai-content"></div>
                         </div>
 
-                        <!-- Fundamental & News -->
                         <div class="glass-panel rounded-2xl flex flex-col h-[350px]">
                             <div class="p-4 border-b border-white/5 bg-purple-500/5 flex items-center gap-2">
                                 <i data-lucide="newspaper" class="w-4 h-4 text-purple-500"></i>
@@ -290,12 +283,10 @@
     <script>
         lucide.createIcons();
 
-        // 1. Clock
         setInterval(() => {
             document.getElementById('clock').innerText = new Date().toLocaleTimeString('en-GB', { hour12: false });
         }, 1000);
 
-        // 2. Storage & Key Management
         const keyInput = document.getElementById('api-key');
         if(localStorage.getItem('kyy_v7_key')) keyInput.value = localStorage.getItem('kyy_v7_key');
 
@@ -303,7 +294,7 @@
             const val = keyInput.value.trim();
             if(val) {
                 localStorage.setItem('kyy_v7_key', val);
-                const btn = event.target;
+                const btn = event.currentTarget || event.target;
                 const originalText = btn.innerText;
                 btn.innerText = "KEY SAVED ✓";
                 btn.classList.add('text-green-400', 'border-green-500/50');
@@ -314,21 +305,19 @@
             }
         }
 
-        // 3. Execution Logic
         async function runAnalysis() {
             const ticker = document.getElementById('ticker-input').value.toUpperCase().trim();
             const key = keyInput.value.trim();
-            const ctx = document.getElementById('extra-context').value;
+            const ctx = document.getElementById('context').value;
 
             if(!ticker || !key) {
                 alert("Harap lengkapi Ticker dan API Key!");
                 return;
             }
 
-            // UI Transitions
-            document.getElementById('placeholder').classList.add('hidden');
-            document.getElementById('dashboard').classList.add('hidden');
-            document.getElementById('loading').classList.remove('hidden');
+            document.getElementById('state-idle').classList.add('hidden');
+            document.getElementById('state-result').classList.add('hidden');
+            document.getElementById('state-loading').classList.remove('hidden');
 
             const systemPrompt = `Anda adalah KYY Quantum AI Terminal v7.0.
             Tugas: Analisis saham Indonesia (IDX) dengan data terbaru.
@@ -338,7 +327,7 @@
             [TECH] Analisis Teknikal (Support, Resist, Indikator).
             [FUND] Fundamental & Berita Terkini.
             [CONC] Kesimpulan Strategis untuk Investor.
-            [JSON] {"target": "Rp ...", "rating": "BUY/SELL/HOLD", "risk": "Low/Med/High", "power": 0-100} [JSON_END]
+            [JSON] {"target": "Rp ...", "rating": "BUY/SELL/HOLD", "risk": "Low/Med/High", "power": 50} [JSON_END]
             
             Gunakan format HTML sederhana (strong, ul, li) di dalam tag. Jangan gunakan Markdown.`;
 
@@ -358,13 +347,11 @@
                 const data = await response.json();
                 const text = data.candidates[0].content.parts[0].text;
 
-                // Parsing Data
                 document.getElementById('content-bandar').innerHTML = parseContent(extract(text, '[BANDAR]'));
                 document.getElementById('content-tech').innerHTML = parseContent(extract(text, '[TECH]'));
                 document.getElementById('content-fund').innerHTML = parseContent(extract(text, '[FUND]'));
                 document.getElementById('content-conclusion').innerHTML = parseContent(extract(text, '[CONC]'));
 
-                // Parsing JSON Metrics
                 const jsonStr = extract(text, '[JSON]', '[JSON_END]');
                 if(jsonStr) {
                     try {
@@ -374,9 +361,8 @@
                         document.getElementById('val-risk').innerText = meta.risk;
                         
                         const power = meta.power || 50;
-                        document.getElementById('strength-bar').style.width = `${power}%`;
+                        document.getElementById('bar-power').style.width = `${power}%`;
                         
-                        // Color Logic
                         const rEl = document.getElementById('val-rating');
                         if(meta.rating.includes('BUY')) rEl.className = "text-xl font-black text-emerald-400 italic uppercase";
                         else if(meta.rating.includes('SELL')) rEl.className = "text-xl font-black text-rose-500 italic uppercase";
@@ -387,26 +373,24 @@
 
                 initChart(ticker);
 
-                document.getElementById('loading').classList.add('hidden');
-                document.getElementById('dashboard').classList.remove('hidden');
+                document.getElementById('state-loading').classList.add('hidden');
+                document.getElementById('state-result').classList.remove('hidden');
                 
-                // Auto Scroll
                 setTimeout(() => {
-                    const dashboard = document.getElementById('dashboard');
-                    if(dashboard) dashboard.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                    const result = document.getElementById('state-result');
+                    if(result) result.scrollIntoView({ behavior: 'smooth', block: 'start' });
                 }, 100);
 
             } catch (err) {
                 console.error(err);
                 alert("Terjadi Kesalahan: " + err.message);
-                document.getElementById('loading').classList.add('hidden');
-                document.getElementById('placeholder').classList.remove('hidden');
+                document.getElementById('state-loading').classList.add('hidden');
+                document.getElementById('state-idle').classList.remove('hidden');
             } finally {
                 lucide.createIcons();
             }
         }
 
-        // Helpers
         function extract(text, startTag, endTag = null) {
             const startIdx = text.indexOf(startTag);
             if(startIdx === -1) return "Data tidak tersedia.";
@@ -431,6 +415,7 @@
         }
 
         function initChart(symbol) {
+            document.getElementById('chart-container').innerHTML = '';
             new TradingView.widget({
                 "autosize": true,
                 "symbol": `IDX:${symbol}`,
@@ -443,12 +428,11 @@
                 "enable_publishing": false,
                 "hide_top_toolbar": false,
                 "allow_symbol_change": true,
-                "container_id": "tv-container",
+                "container_id": "chart-container",
                 "backgroundColor": "rgba(13, 17, 23, 1)"
             });
         }
 
-        // Enter Key Listener
         document.getElementById('ticker-input').addEventListener('keypress', function (e) {
             if (e.key === 'Enter') {
                 runAnalysis();
