@@ -1,0 +1,459 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>KYY QUANTUM TERMINAL</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script type="text/javascript" src="https://s3.tradingview.com/tv.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;700&display=swap');
+
+        :root {
+            --bg-dark: #020617;
+            --panel-bg: rgba(15, 23, 42, 0.9);
+            --accent-kyy: #38bdf8;
+            --gold-kyy: #fbbf24;
+        }
+
+        body {
+            font-family: 'Space Grotesk', sans-serif;
+            background-color: var(--bg-dark);
+            color: #e2e8f0;
+            overflow-y: auto; /* Scroll enabled */
+            min-height: 100vh;
+        }
+
+        .mono { font-family: 'JetBrains Mono', monospace; }
+
+        /* Background Visuals */
+        .watermark-bg {
+            position: fixed;
+            top: 50%; left: 50%;
+            transform: translate(-50%, -50%) rotate(-30deg);
+            font-size: 12vw;
+            font-weight: 900;
+            color: rgba(255, 255, 255, 0.02);
+            pointer-events: none;
+            z-index: 0;
+            white-space: nowrap;
+            user-select: none;
+        }
+
+        .scanline {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.1) 50%), 
+                        linear-gradient(90deg, rgba(255, 0, 0, 0.03), rgba(0, 255, 0, 0.01), rgba(0, 0, 255, 0.03));
+            background-size: 100% 3px, 3px 100%;
+            pointer-events: none;
+            z-index: 50;
+            opacity: 0.4;
+        }
+
+        /* Component Styles */
+        .glass-panel {
+            background: var(--panel-bg);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(56, 189, 248, 0.1);
+            box-shadow: 0 4px 30px rgba(0, 0, 0, 0.5);
+        }
+
+        .input-glow:focus {
+            outline: none;
+            border-color: var(--accent-kyy);
+            box-shadow: 0 0 15px rgba(56, 189, 248, 0.2);
+        }
+
+        .btn-action {
+            background: linear-gradient(135deg, #0ea5e9 0%, #2563eb 100%);
+            transition: all 0.2s;
+        }
+        .btn-action:hover {
+            box-shadow: 0 0 20px rgba(59, 130, 246, 0.4);
+            transform: translateY(-1px);
+        }
+        .btn-action:active { transform: scale(0.98); }
+
+        .scroll-custom::-webkit-scrollbar { width: 5px; }
+        .scroll-custom::-webkit-scrollbar-track { background: transparent; }
+        .scroll-custom::-webkit-scrollbar-thumb { background: #1e293b; border-radius: 10px; }
+        
+        /* Formatting for AI Response */
+        .ai-content strong { color: #38bdf8; font-weight: 700; }
+        .ai-content ul { list-style-type: none; padding-left: 0; }
+        .ai-content li { margin-bottom: 0.5rem; display: flex; gap: 0.5rem; }
+        .ai-content li::before { content: "►"; color: #fbbf24; font-size: 0.7rem; margin-top: 4px; }
+    </style>
+</head>
+<body class="relative">
+    
+    <div class="watermark-bg">KYY STOCK KNOWLEDGE</div>
+    <div class="scanline"></div>
+
+    <div class="relative z-10 max-w-[1600px] mx-auto p-4 md:p-6 flex flex-col gap-6">
+        
+        <!-- Header -->
+        <header class="glass-panel rounded-2xl p-5 flex flex-col md:flex-row justify-between items-center gap-4">
+            <div class="flex items-center gap-5">
+                <div class="w-12 h-12 bg-sky-500 rounded-xl flex items-center justify-center shadow-[0_0_20px_rgba(14,165,233,0.4)]">
+                    <i data-lucide="cpu" class="text-white w-7 h-7"></i>
+                </div>
+                <div>
+                    <h1 class="text-2xl font-black tracking-tighter text-white uppercase italic">
+                        KYY <span class="text-sky-400 not-italic">QUANTUM</span>
+                    </h1>
+                    <p class="text-[10px] font-bold text-gray-400 uppercase tracking-widest border-t border-gray-700 pt-1 mt-1">
+                        BY-KYY.SHARINGSTOCKKNOWLEDGE
+                    </p>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-6">
+                <div class="hidden md:block text-right">
+                    <p class="text-[9px] text-gray-500 font-bold uppercase tracking-widest">System Status</p>
+                    <div class="flex items-center justify-end gap-2">
+                        <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+                        <span class="text-xs font-bold text-emerald-400 mono">OPERATIONAL</span>
+                    </div>
+                </div>
+                <div class="h-8 w-px bg-white/10 hidden md:block"></div>
+                <div class="text-right">
+                    <p class="text-[9px] text-gray-500 font-bold uppercase tracking-widest">Market Time</p>
+                    <p id="clock" class="text-lg font-bold mono text-white">00:00:00</p>
+                </div>
+            </div>
+        </header>
+
+        <div class="flex flex-col lg:flex-row gap-6">
+            
+            <!-- Sidebar Controls -->
+            <aside class="w-full lg:w-80 flex flex-col gap-6 shrink-0">
+                
+                <!-- API Config -->
+                <div class="glass-panel rounded-2xl p-5 space-y-4 border-l-4 border-sky-500">
+                    <div class="flex justify-between items-center">
+                        <span class="text-[10px] font-black uppercase tracking-widest text-sky-400">Security Access</span>
+                        <i data-lucide="lock" class="w-3 h-3 text-sky-400"></i>
+                    </div>
+                    <input type="password" id="api-key" placeholder="Paste Gemini API Key..." 
+                        class="w-full bg-black/40 border border-white/10 rounded-xl p-3 text-xs mono text-white focus:border-sky-500 outline-none transition-all">
+                    
+                    <div class="flex flex-col gap-2">
+                        <button onclick="saveKey()" class="w-full py-2 bg-white/5 hover:bg-white/10 border border-white/5 rounded-lg text-[9px] font-bold uppercase tracking-widest transition-all">
+                            Save Credentials
+                        </button>
+                        <a href="https://aistudio.google.com/app/apikey" target="_blank" 
+                           class="flex items-center justify-center gap-2 text-[9px] font-bold text-sky-500 hover:text-sky-300 transition-colors uppercase tracking-tight py-2 border border-dashed border-sky-500/30 rounded-lg">
+                            <i data-lucide="key" class="w-3 h-3"></i> Get Free API Key
+                        </a>
+                    </div>
+                </div>
+
+                <!-- Input Module -->
+                <div class="glass-panel rounded-2xl p-5 space-y-5">
+                    <div>
+                        <label class="text-[10px] font-bold text-gray-500 uppercase tracking-widest mb-2 block">Ticker Symbol</label>
+                        <input type="text" id="ticker-input" placeholder="BBCA" 
+                            class="w-full bg-black/40 border border-white/10 rounded-xl p-4 text-3xl font-black text-white focus:border-sky-500 outline-none uppercase tracking-tighter input-glow placeholder:text-gray-800">
+                    </div>
+
+                    <div>
+                        <label class="text-[10px] font-bold text-gray-500 uppercase tracking-widest mb-2 block">Focus Context</label>
+                        <textarea id="context" rows="3" placeholder="Contoh: Cek akumulasi bandar asing minggu ini..." 
+                            class="w-full bg-black/40 border border-white/10 rounded-xl p-3 text-xs text-gray-300 focus:border-sky-500 outline-none resize-none input-glow"></textarea>
+                    </div>
+
+                    <button onclick="runAnalysis()" id="btn-run" class="btn-action w-full py-4 rounded-xl flex items-center justify-center gap-3 group text-white shadow-lg">
+                        <span class="font-bold text-xs uppercase tracking-[0.2em]">Initiate Scan</span>
+                        <i data-lucide="zap" class="w-4 h-4 fill-current group-hover:scale-110 transition-transform"></i>
+                    </button>
+                </div>
+
+                <!-- Credits -->
+                <div class="mt-auto text-center opacity-40 hover:opacity-100 transition-opacity">
+                    <p class="text-[9px] font-bold text-gray-500 uppercase tracking-widest">Engineered By</p>
+                    <p class="text-[10px] font-black text-white uppercase tracking-widest mt-1">KYY.STOCKKNOWLEDGE</p>
+                </div>
+            </aside>
+
+            <!-- Main Dashboard -->
+            <main class="flex-1 flex flex-col gap-6 overflow-hidden min-h-[600px]">
+                
+                <!-- Initial State -->
+                <div id="state-idle" class="flex-1 glass-panel rounded-3xl flex flex-col items-center justify-center text-center p-12">
+                    <div class="w-24 h-24 bg-sky-500/5 rounded-full flex items-center justify-center border border-sky-500/20 mb-8 animate-pulse">
+                        <i data-lucide="radar" class="w-10 h-10 text-sky-500"></i>
+                    </div>
+                    <h2 class="text-3xl font-black text-white italic uppercase tracking-tighter mb-4">Awaiting Command</h2>
+                    <p class="text-gray-500 text-xs font-bold uppercase tracking-widest max-w-sm leading-relaxed">
+                        Masukkan kode emiten untuk memulai analisis Bandarmology, Teknikal, dan Fundamental secara Real-Time.
+                    </p>
+                </div>
+
+                <!-- Loading State -->
+                <div id="state-loading" class="hidden flex-1 glass-panel rounded-3xl flex flex-col items-center justify-center p-12">
+                    <div class="relative w-24 h-24 mb-8">
+                        <div class="absolute inset-0 border-4 border-sky-500/20 rounded-full"></div>
+                        <div class="absolute inset-0 border-4 border-sky-500 border-t-transparent rounded-full animate-spin"></div>
+                        <i data-lucide="loader-2" class="absolute inset-0 m-auto w-8 h-8 text-sky-500 animate-pulse"></i>
+                    </div>
+                    <div class="text-center space-y-2">
+                        <p class="text-sky-400 font-bold mono text-sm uppercase tracking-[0.4em]">Deciphering Market Data</p>
+                        <p class="text-[10px] text-gray-600 font-bold uppercase tracking-widest">Connecting to IDX Nodes...</p>
+                    </div>
+                </div>
+
+                <!-- Result Dashboard -->
+                <div id="state-result" class="hidden flex flex-col gap-6 animate-in fade-in duration-700">
+                    
+                    <!-- Metrics Row -->
+                    <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+                        <div class="glass-panel p-4 rounded-xl border-t-2 border-sky-500">
+                            <p class="text-[9px] font-bold text-gray-500 uppercase tracking-widest mb-2">Power Balance</p>
+                            <div class="h-1.5 bg-slate-800 rounded-full overflow-hidden mb-2">
+                                <div id="bar-power" class="h-full bg-sky-500 w-1/2 transition-all duration-1000"></div>
+                            </div>
+                            <div class="flex justify-between text-[9px] font-bold mono">
+                                <span class="text-sky-400">BUY</span>
+                                <span class="text-rose-500">SELL</span>
+                            </div>
+                        </div>
+                        <div class="glass-panel p-4 rounded-xl border-t-2 border-emerald-500">
+                            <p class="text-[9px] font-bold text-gray-500 uppercase tracking-widest mb-1">Target Price</p>
+                            <p id="val-target" class="text-xl font-black text-emerald-400 mono">---</p>
+                        </div>
+                        <div class="glass-panel p-4 rounded-xl border-t-2 border-amber-500">
+                            <p class="text-[9px] font-bold text-gray-500 uppercase tracking-widest mb-1">AI Signal</p>
+                            <p id="val-rating" class="text-xl font-black text-amber-500 italic uppercase">---</p>
+                        </div>
+                        <div class="glass-panel p-4 rounded-xl border-t-2 border-purple-500">
+                            <p class="text-[9px] font-bold text-gray-500 uppercase tracking-widest mb-1">Risk Profile</p>
+                            <p id="val-risk" class="text-xl font-black text-purple-400 uppercase">---</p>
+                        </div>
+                    </div>
+
+                    <!-- Chart & Summary -->
+                    <div class="grid grid-cols-1 xl:grid-cols-3 gap-6">
+                        <div class="xl:col-span-2 glass-panel rounded-2xl overflow-hidden h-[450px] border border-white/5 relative group">
+                            <div class="absolute top-4 left-4 z-10 px-3 py-1 bg-black/60 backdrop-blur rounded border border-white/10 text-[9px] font-bold text-sky-400 uppercase tracking-widest">
+                                Live Chart Feed
+                            </div>
+                            <div id="chart-container" class="w-full h-full"></div>
+                        </div>
+
+                        <div class="glass-panel rounded-2xl flex flex-col h-[450px]">
+                            <div class="p-4 border-b border-white/5 bg-sky-500/5 flex items-center gap-2">
+                                <i data-lucide="zap" class="w-4 h-4 text-sky-400"></i>
+                                <span class="text-[10px] font-black uppercase tracking-widest text-white">Executive Summary</span>
+                            </div>
+                            <div id="content-conclusion" class="p-5 flex-1 overflow-y-auto scroll-custom text-xs leading-relaxed text-gray-300 ai-content"></div>
+                        </div>
+                    </div>
+
+                    <!-- Deep Analysis Grid -->
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                        <!-- Bandarmology -->
+                        <div class="glass-panel rounded-2xl flex flex-col h-[350px]">
+                            <div class="p-4 border-b border-white/5 bg-amber-500/5 flex items-center gap-2">
+                                <i data-lucide="users" class="w-4 h-4 text-amber-500"></i>
+                                <span class="text-[10px] font-black uppercase tracking-widest text-white">Bandarmology</span>
+                            </div>
+                            <div id="content-bandar" class="p-5 flex-1 overflow-y-auto scroll-custom text-xs leading-relaxed text-gray-400 ai-content"></div>
+                        </div>
+
+                        <!-- Technical -->
+                        <div class="glass-panel rounded-2xl flex flex-col h-[350px]">
+                            <div class="p-4 border-b border-white/5 bg-emerald-500/5 flex items-center gap-2">
+                                <i data-lucide="activity" class="w-4 h-4 text-emerald-500"></i>
+                                <span class="text-[10px] font-black uppercase tracking-widest text-white">Technical Data</span>
+                            </div>
+                            <div id="content-tech" class="p-5 flex-1 overflow-y-auto scroll-custom text-xs leading-relaxed text-gray-400 ai-content"></div>
+                        </div>
+
+                        <!-- Fundamental & News -->
+                        <div class="glass-panel rounded-2xl flex flex-col h-[350px]">
+                            <div class="p-4 border-b border-white/5 bg-purple-500/5 flex items-center gap-2">
+                                <i data-lucide="newspaper" class="w-4 h-4 text-purple-500"></i>
+                                <span class="text-[10px] font-black uppercase tracking-widest text-white">Fundament & News</span>
+                            </div>
+                            <div id="content-fund" class="p-5 flex-1 overflow-y-auto scroll-custom text-xs leading-relaxed text-gray-400 ai-content"></div>
+                        </div>
+                    </div>
+
+                </div>
+            </main>
+        </div>
+    </div>
+
+    <script>
+        lucide.createIcons();
+
+        // 1. Clock
+        setInterval(() => {
+            document.getElementById('clock').innerText = new Date().toLocaleTimeString('en-GB', { hour12: false });
+        }, 1000);
+
+        // 2. Storage & Key Management
+        const keyInput = document.getElementById('api-key');
+        if(localStorage.getItem('kyy_v7_key')) keyInput.value = localStorage.getItem('kyy_v7_key');
+
+        function saveKey() {
+            const val = keyInput.value.trim();
+            if(val) {
+                localStorage.setItem('kyy_v7_key', val);
+                const btn = event.target;
+                const originalText = btn.innerText;
+                btn.innerText = "KEY SAVED ✓";
+                btn.classList.add('text-green-400', 'border-green-500/50');
+                setTimeout(() => {
+                    btn.innerText = originalText;
+                    btn.classList.remove('text-green-400', 'border-green-500/50');
+                }, 2000);
+            }
+        }
+
+        // 3. Execution Logic
+        async function runAnalysis() {
+            const ticker = document.getElementById('ticker-input').value.toUpperCase().trim();
+            const key = keyInput.value.trim();
+            const ctx = document.getElementById('extra-context').value;
+
+            if(!ticker || !key) {
+                alert("Harap lengkapi Ticker dan API Key!");
+                return;
+            }
+
+            // UI Transitions
+            document.getElementById('placeholder').classList.add('hidden');
+            document.getElementById('dashboard').classList.add('hidden');
+            document.getElementById('loading').classList.remove('hidden');
+
+            const systemPrompt = `Anda adalah KYY Quantum AI Terminal v7.0.
+            Tugas: Analisis saham Indonesia (IDX) dengan data terbaru.
+            
+            WAJIB MEMISAHKAN JAWABAN DENGAN TAG BERIKUT:
+            [BANDAR] Analisis Bandarmology (Akumulasi/Distribusi), Foreign Flow, Broker Summary.
+            [TECH] Analisis Teknikal (Support, Resist, Indikator).
+            [FUND] Fundamental & Berita Terkini.
+            [CONC] Kesimpulan Strategis untuk Investor.
+            [JSON] {"target": "Rp ...", "rating": "BUY/SELL/HOLD", "risk": "Low/Med/High", "power": 0-100} [JSON_END]
+            
+            Gunakan format HTML sederhana (strong, ul, li) di dalam tag. Jangan gunakan Markdown.`;
+
+            try {
+                const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-09-2025:generateContent?key=${key}`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        contents: [{ parts: [{ text: `Analisis mendalam ticker: ${ticker}. Konteks: ${ctx}` }] }],
+                        systemInstruction: { parts: [{ text: systemPrompt }] },
+                        tools: [{ "google_search": {} }]
+                    })
+                });
+
+                if(!response.ok) throw new Error("Gagal terhubung ke API (Cek Key/Kuota).");
+
+                const data = await response.json();
+                const text = data.candidates[0].content.parts[0].text;
+
+                // Parsing Data
+                document.getElementById('content-bandar').innerHTML = parseContent(extract(text, '[BANDAR]'));
+                document.getElementById('content-tech').innerHTML = parseContent(extract(text, '[TECH]'));
+                document.getElementById('content-fund').innerHTML = parseContent(extract(text, '[FUND]'));
+                document.getElementById('content-conclusion').innerHTML = parseContent(extract(text, '[CONC]'));
+
+                // Parsing JSON Metrics
+                const jsonStr = extract(text, '[JSON]', '[JSON_END]');
+                if(jsonStr) {
+                    try {
+                        const meta = JSON.parse(jsonStr);
+                        document.getElementById('val-target').innerText = meta.target;
+                        document.getElementById('val-rating').innerText = meta.rating;
+                        document.getElementById('val-risk').innerText = meta.risk;
+                        
+                        const power = meta.power || 50;
+                        document.getElementById('strength-bar').style.width = `${power}%`;
+                        
+                        // Color Logic
+                        const rEl = document.getElementById('val-rating');
+                        if(meta.rating.includes('BUY')) rEl.className = "text-xl font-black text-emerald-400 italic uppercase";
+                        else if(meta.rating.includes('SELL')) rEl.className = "text-xl font-black text-rose-500 italic uppercase";
+                        else rEl.className = "text-xl font-black text-amber-400 italic uppercase";
+
+                    } catch(e) { console.error("JSON Error", e); }
+                }
+
+                initChart(ticker);
+
+                document.getElementById('loading').classList.add('hidden');
+                document.getElementById('dashboard').classList.remove('hidden');
+                
+                // Auto Scroll
+                setTimeout(() => {
+                    const dashboard = document.getElementById('dashboard');
+                    if(dashboard) dashboard.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                }, 100);
+
+            } catch (err) {
+                console.error(err);
+                alert("Terjadi Kesalahan: " + err.message);
+                document.getElementById('loading').classList.add('hidden');
+                document.getElementById('placeholder').classList.remove('hidden');
+            } finally {
+                lucide.createIcons();
+            }
+        }
+
+        // Helpers
+        function extract(text, startTag, endTag = null) {
+            const startIdx = text.indexOf(startTag);
+            if(startIdx === -1) return "Data tidak tersedia.";
+            
+            const contentStart = startIdx + startTag.length;
+            let contentEnd;
+            
+            if(endTag) {
+                contentEnd = text.indexOf(endTag, contentStart);
+            } else {
+                const nextTagIdx = text.indexOf('[', contentStart);
+                contentEnd = nextTagIdx !== -1 ? nextTagIdx : text.length;
+            }
+            
+            return text.substring(contentStart, contentEnd).trim();
+        }
+
+        function parseContent(str) {
+            return str
+                .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+                .replace(/\n/g, '<br>');
+        }
+
+        function initChart(symbol) {
+            new TradingView.widget({
+                "autosize": true,
+                "symbol": `IDX:${symbol}`,
+                "interval": "D",
+                "timezone": "Asia/Jakarta",
+                "theme": "dark",
+                "style": "1",
+                "locale": "id",
+                "toolbar_bg": "#0f172a",
+                "enable_publishing": false,
+                "hide_top_toolbar": false,
+                "allow_symbol_change": true,
+                "container_id": "tv-container",
+                "backgroundColor": "rgba(13, 17, 23, 1)"
+            });
+        }
+
+        // Enter Key Listener
+        document.getElementById('ticker-input').addEventListener('keypress', function (e) {
+            if (e.key === 'Enter') {
+                runAnalysis();
+            }
+        });
+    </script>
+</body>
+</html>
